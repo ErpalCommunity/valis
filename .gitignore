@@ -1,0 +1,20 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+
+# misc
+.DS_Store
+*.pem
+*.mp4
+
+# env files (never commit real keys!)
+.env*
+!.env.example
+
+# vercel
+.vercel
