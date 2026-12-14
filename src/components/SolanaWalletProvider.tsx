@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { PrivyProvider, useConnectWallet, usePrivy } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
 import {
   toSolanaWalletConnectors,
   useSignAndSendTransaction,
@@ -70,8 +70,7 @@ export function useSolanaWallet() {
 }
 
 function PrivySolanaBridge({ children }: { children: React.ReactNode }) {
-  const { authenticated, logout } = usePrivy();
-  const { connectWallet } = useConnectWallet();
+  const { authenticated, login, logout } = usePrivy();
   const { wallets } = useWallets();
   const { signAndSendTransaction } = useSignAndSendTransaction();
 
@@ -80,11 +79,12 @@ function PrivySolanaBridge({ children }: { children: React.ReactNode }) {
   const walletName = activeWallet?.standardWallet?.name ?? "Solana Wallet";
 
   const openModal = useCallback(() => {
-    connectWallet({
+    login({
+      loginMethods: ["wallet"],
       walletChainType: "solana-only",
-      walletList: ["detected_solana_wallets", "phantom", "solflare", "backpack"],
+      disableSignup: false,
     });
-  }, [connectWallet]);
+  }, [login]);
 
   const disconnect = useCallback(async () => {
     try {
@@ -244,7 +244,7 @@ export function SolanaWalletProvider({ children }: { children: React.ReactNode }
           accentColor: "#FF4D00",
           logo: "/valis-mark.svg",
           walletChainType: "solana-only",
-          walletList: ["detected_solana_wallets", "phantom", "solflare", "backpack"],
+          walletList: ["phantom", "solflare", "backpack"],
           showWalletLoginFirst: true,
         },
         externalWallets: {

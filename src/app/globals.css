@@ -14,8 +14,26 @@
 }
 
 * {
-  border-radius: 0px !important;
   box-sizing: border-box;
+}
+
+/* Keep valis UI strictly 0px sharp, without breaking Privy spinners/modals */
+body > div:first-of-type *,
+header *,
+main *,
+footer * {
+  border-radius: 0px;
+}
+
+/* Always keep circular spinners and status dots round */
+.spinner-round,
+[role="progressbar"],
+[role="progressbar"] *,
+#privy-modal-content svg,
+#privy-modal-content [class*="Spinner"],
+#privy-modal-content [class*="spinner"],
+#privy-modal-content [class*="loader"] {
+  border-radius: 9999px !important;
 }
 
 html,

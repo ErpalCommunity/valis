@@ -576,28 +576,36 @@ export async function runValisAgent(input: AgentRunInput): Promise<AgentRunRespo
       ],
       sections: [
         {
-          heading: "Top Holdings Breakdown [SRC-1][SRC-2]",
+          heading: "Top Holdings [SRC-1][SRC-2]",
           bullets:
             positions.length > 0
-              ? positions.slice(0, 6).map(
+              ? positions.slice(0, 4).map(
                   (p) =>
-                    `${p.symbol}: ${p.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })} (${fmtUsd(p.usdValue)}, ${totalUsd > 0 ? ((p.usdValue / totalUsd) * 100).toFixed(1) : "0.0"}%) [SRC-1][SRC-2]`
+                    `${p.symbol}: ${fmtUsd(p.usdValue)} (${totalUsd > 0 ? ((p.usdValue / totalUsd) * 100).toFixed(1) : "0.0"}%)`
                 )
-              : ["No priced SPL or SOL balances found on Solana Mainnet [SRC-1]."],
+              : ["No priced SPL or SOL balances found."],
         },
         {
-          heading: "Draft Rebalance Proposal [SRC-2]",
+          heading: "Action Plan [SRC-2]",
           bullets:
             rebalanceUsd > 0 && topAsset
               ? [
-                  `Trim ${fmtUsd(rebalanceUsd)} of ${topAsset.symbol} into USDC via Jupiter TWAP to restore a 25.0% stablecoin buffer [SRC-2].`,
-                  `Queue multisig proposal in Squads v4 with 50 bps slippage cap and CoinGecko spot oracle guard [SRC-2].`,
+                  `Trim ${fmtUsd(rebalanceUsd)} of ${topAsset.symbol} -> USDC via Jupiter TWAP.`,
+                  `Queue Squads v4 proposal with 50 bps slippage cap.`,
                 ]
               : [
-                  "No rebalance transaction required — current allocation is within treasury policy bounds [SRC-2].",
+                  "Allocation is within treasury policy bounds — no rebalance needed.",
                 ],
         },
       ],
+      visuals: {
+        treasurySlices: positions.slice(0, 5).map((p) => ({
+          symbol: p.symbol,
+          usdValue: p.usdValue,
+          pct: totalUsd > 0 ? Number(((p.usdValue / totalUsd) * 100).toFixed(1)) : 0,
+          isStable: p.isStable,
+        })),
+      },
       trace,
       generatedAt,
     };
@@ -1045,23 +1053,26 @@ export async function runValisAgent(input: AgentRunInput): Promise<AgentRunRespo
       ],
       sections: [
         {
-          heading: "Primary Price Drivers [SRC-4][SRC-5]",
+          heading: "Key Price Drivers [SRC-4][SRC-5]",
           bullets: [
-            `Regime: ${direction} (${fmtPct(change24h)}) inside a ${rangePct.toFixed(1)}% intraday band from ${fmtPrice(low24 === Infinity ? spotPrice : low24)} to ${fmtPrice(high24 || spotPrice)} [SRC-5].`,
-            `Order flow: ${fmtUsd(recentBuyVol)} buys vs ${fmtUsd(recentSellVol)} sells (${recentBuyPct}% buy share) across the latest ${rawTrades.length} prints [SRC-4].`,
-            `Whale footprint: largest single swap was a ${fmtUsd(largestTradeUsd)} ${largestTradeKind.toUpperCase()} on ${topPool?.dex || "Solana DEX"} [SRC-3][SRC-4].`,
-          ],
-        },
-        {
-          heading: "Venue Liquidity & Depth Context [SRC-2][SRC-3]",
-          bullets: [
-            `Total onchain reserve stands at ${fmtUsd(totalReserveUsd)} against ${fmtUsd(vol24hUsd)} 24h volume (${turnover.toFixed(2)}x turnover) [SRC-2].`,
-            ...parsedPools.slice(0, 3).map(
-              (p) => `${p.dex} (${p.name}): ${fmtPrice(p.priceUsd)} · Liq ${fmtUsd(p.liquidityUsd)} · ${p.buyPressurePct}% buys [SRC-3]`
-            ),
+            `${direction.toUpperCase()} (${fmtPct(change24h)}) · 24h band ${fmtPrice(low24 === Infinity ? spotPrice : low24)} – ${fmtPrice(high24 || spotPrice)}`,
+            `Whale print: ${fmtUsd(largestTradeUsd)} ${largestTradeKind.toUpperCase()} on ${topPool?.dex || "Solana DEX"}`,
+            `Turnover: ${turnover.toFixed(2)}x (${fmtUsd(vol24hUsd)} vol / ${fmtUsd(totalReserveUsd)} liq)`,
           ],
         },
       ],
+      visuals: {
+        buyPressurePct: recentBuyPct,
+        ohlcvClosePoints: ohlcvList.slice().reverse().map((c) => c[4]),
+        topVenues: parsedPools.slice(0, 3).map((p) => ({
+          dex: p.dex,
+          pair: p.name,
+          priceUsd: p.priceUsd,
+          liquidityUsd: p.liquidityUsd,
+          volume24hUsd: p.volume24hUsd,
+          buyPressurePct: p.buyPressurePct,
+        })),
+      },
       trace,
       generatedAt,
     };
@@ -1107,28 +1118,48 @@ export async function runValisAgent(input: AgentRunInput): Promise<AgentRunRespo
     ],
     sections: [
       {
-        heading: "Security & Holder Concentration [SRC-2]",
+        heading: "Key Takeaways [SRC-2][SRC-4]",
         bullets: [
-          `Mint authority: ${mintAuthorityActive ? `ACTIVE (${String(mintAuthorityRaw).slice(0, 6)}...)` : "Revoked"} · Freeze authority: ${freezeAuthorityActive ? "ACTIVE" : "Revoked"} [SRC-2].`,
           holdersCount !== null
-            ? `Tracked holders: ${holdersCount.toLocaleString("en-US")}${top10Pct !== null ? ` · Top 10 concentration: ${top10Pct.toFixed(1)}%` : ""} [SRC-2].`
-            : `Market valuation: FDV ${fmtUsd(fdvUsd)} · Market Cap ${fmtUsd(marketCapUsd)} [SRC-2].`,
-          gtScore !== null
-            ? `CoinGecko GT Security Score: ${Math.round(gtScore)}/100 [SRC-2].`
-            : `Active Solana DEX pools verified: ${parsedPools.length} [SRC-3].`,
-        ],
-      },
-      {
-        heading: "Liquidity Venues & Recent Order Flow [SRC-3][SRC-4]",
-        bullets: [
-          ...parsedPools.slice(0, 3).map(
-            (p) =>
-              `${p.dex} (${p.name}): ${fmtPrice(p.priceUsd)} · Liquidity ${fmtUsd(p.liquidityUsd)} · 24h Vol ${fmtUsd(p.volume24hUsd)} [SRC-3]`
-          ),
-          `Latest ${rawTrades.length} swaps show ${fmtUsd(recentBuyVol)} buys vs ${fmtUsd(recentSellVol)} sells (${recentBuyPct}% buy flow, max fill ${fmtUsd(largestTradeUsd)}) [SRC-4].`,
+            ? `${holdersCount.toLocaleString("en-US")} holders${top10Pct !== null ? ` · Top 10 own ${top10Pct.toFixed(1)}%` : ""}`
+            : `FDV ${fmtUsd(fdvUsd)} · MCap ${fmtUsd(marketCapUsd)}`,
+          `Latest ${rawTrades.length} swaps: ${fmtUsd(recentBuyVol)} buys vs ${fmtUsd(recentSellVol)} sells (max ${fmtUsd(largestTradeUsd)})`,
         ],
       },
     ],
+    visuals: {
+      buyPressurePct: recentBuyPct,
+      securityFlags: [
+        {
+          label: "MINT AUTH",
+          status: mintAuthorityActive ? "fail" : "pass",
+          detail: mintAuthorityActive ? "ACTIVE" : "REVOKED",
+        },
+        {
+          label: "FREEZE AUTH",
+          status: freezeAuthorityActive ? "fail" : "pass",
+          detail: freezeAuthorityActive ? "ACTIVE" : "REVOKED",
+        },
+        {
+          label: "LIQUIDITY",
+          status: totalReserveUsd >= 100_000 ? "pass" : totalReserveUsd >= 25_000 ? "warn" : "fail",
+          detail: fmtUsd(totalReserveUsd),
+        },
+        {
+          label: "DEX VENUES",
+          status: parsedPools.length >= 3 ? "pass" : "warn",
+          detail: `${parsedPools.length} POOLS`,
+        },
+      ],
+      topVenues: parsedPools.slice(0, 3).map((p) => ({
+        dex: p.dex,
+        pair: p.name,
+        priceUsd: p.priceUsd,
+        liquidityUsd: p.liquidityUsd,
+        volume24hUsd: p.volume24hUsd,
+        buyPressurePct: p.buyPressurePct,
+      })),
+    },
     trace,
     generatedAt,
   };

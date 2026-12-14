@@ -30,6 +30,36 @@ export interface MemoSection {
   bullets: string[];
 }
 
+export interface SecurityFlagChip {
+  label: string;
+  status: "pass" | "warn" | "fail";
+  detail: string;
+}
+
+export interface VenueCardData {
+  dex: string;
+  pair: string;
+  priceUsd: number;
+  liquidityUsd: number;
+  volume24hUsd: number;
+  buyPressurePct: number;
+}
+
+export interface TreasurySlice {
+  symbol: string;
+  usdValue: number;
+  pct: number;
+  isStable: boolean;
+}
+
+export interface AgentVisuals {
+  buyPressurePct?: number;
+  securityFlags?: SecurityFlagChip[];
+  topVenues?: VenueCardData[];
+  ohlcvClosePoints?: number[];
+  treasurySlices?: TreasurySlice[];
+}
+
 export interface TradeGuardAction {
   approved: boolean;
   side: "buy";
@@ -64,6 +94,7 @@ export interface AgentRunResponse {
     coingeckoUrl: string;
   };
   metrics: GroundedMetric[];
+  visuals?: AgentVisuals;
   sections: MemoSection[];
   trace: AgentToolStep[];
   tradeAction?: TradeGuardAction | null;
